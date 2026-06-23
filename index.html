@@ -13,6 +13,9 @@
     
     <!-- High-Performance Excel Parsing Library -->
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    
+    <!-- Secure Web-Camera Barcode Scanning Engine -->
+    <script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 
     <style>
         :root {
@@ -36,7 +39,7 @@
         }
 
         .container {
-            max-width: 1000px;
+            max-width: 1050px;
             margin: 0 auto;
             padding-top: env(safe-area-inset-top);
         }
@@ -51,17 +54,8 @@
             box-shadow: 0 4px 6px rgba(0,0,0,0.1);
         }
 
-        header h1 {
-            margin: 0;
-            font-size: 24px;
-        }
-
-        header p {
-            margin: 5px 0 0 0;
-            color: var(--accent-color);
-            font-weight: bold;
-            letter-spacing: 1px;
-        }
+        header h1 { margin: 0; font-size: 24px; }
+        header p { margin: 5px 0 0 0; color: var(--accent-color); font-weight: bold; letter-spacing: 1px; }
 
         .grid {
             display: grid;
@@ -70,9 +64,7 @@
         }
 
         @media (min-width: 768px) {
-            .grid {
-                grid-template-columns: 1fr 1.6fr;
-            }
+            .grid { grid-template-columns: 1fr 1.5fr; }
         }
 
         .card {
@@ -91,17 +83,9 @@
             padding-bottom: 10px;
         }
 
-        .form-group {
-            margin-bottom: 15px;
-        }
-
-        .form-group label {
-            display: block;
-            margin-bottom: 5px;
-            font-weight: 600;
-            font-size: 14px;
-        }
-
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; margin-bottom: 5px; font-weight: 600; font-size: 14px; }
+        
         .form-group input {
             width: 100%;
             padding: 12px;
@@ -111,99 +95,62 @@
             font-size: 16px;
         }
 
-        .match-status {
-            font-size: 13px;
-            margin-top: 5px;
-            font-weight: 500;
+        /* Camera Scanner Component Containers */
+        .camera-box {
+            background: #000;
+            border-radius: 6px;
+            overflow: hidden;
+            margin-bottom: 15px;
+            display: none; /* Hidden until activated */
+            border: 2px solid var(--primary-color);
+            position: relative;
         }
+        #cameraView { width: 100%; height: auto; }
 
-        .btn-submit {
+        .btn-scan-toggle {
             width: 100%;
-            background-color: var(--primary-color);
+            background-color: #6f42c1;
             color: white;
             border: none;
             padding: 12px;
             border-radius: 4px;
             font-weight: bold;
+            font-size: 15px;
             cursor: pointer;
-            font-size: 16px;
-            margin-bottom: 8px;
+            margin-bottom: 15px;
+            transition: background 0.2s;
+        }
+        .btn-scan-toggle.active { background-color: var(--danger-color); }
+
+        .match-status { font-size: 13px; margin-top: 5px; font-weight: 500; }
+
+        .btn-submit {
+            width: 100%; background-color: var(--primary-color); color: white; border: none;
+            padding: 12px; border-radius: 4px; font-weight: bold; font-size: 16px; margin-bottom: 8px;
         }
 
         .btn-cancel {
-            width: 100%;
-            background-color: #e0e0e0;
-            color: #333;
-            border: none;
-            padding: 10px;
-            border-radius: 4px;
-            font-weight: bold;
-            cursor: pointer;
+            width: 100%; background-color: #e0e0e0; color: #333; border: none; padding: 10px; border-radius: 4px; font-weight: bold; cursor: pointer;
         }
 
-        .status-box {
-            background-color: #f8f9fa;
-            border: 1px solid #dee2e6;
-            padding: 10px;
-            border-radius: 4px;
-            font-size: 13px;
-            margin-bottom: 12px;
-        }
-
+        .status-box { background-color: #f8f9fa; border: 1px solid #dee2e6; padding: 10px; border-radius: 4px; font-size: 13px; margin-bottom: 12px; }
+        
         .btn-share {
-            display: block;
-            text-align: center;
-            background-color: var(--info-color);
-            color: white;
-            border: none;
-            padding: 12px;
-            border-radius: 4px;
-            font-weight: bold;
-            font-size: 14px;
-            cursor: pointer;
-            text-decoration: none;
-            box-sizing: border-box;
-            width: 100%;
-            margin-bottom: 8px;
+            display: block; text-align: center; background-color: var(--info-color); color: white; border: none; padding: 12px;
+            border-radius: 4px; font-weight: bold; font-size: 14px; cursor: pointer; text-decoration: none; box-sizing: border-box; width: 100%; margin-bottom: 8px;
         }
-
         .btn-share.export { background-color: var(--success-color); }
 
-        .month-section {
-            margin-bottom: 25px;
-            background: #fff;
-            border-left: 5px solid var(--primary-color);
-            border-radius: 0 8px 8px 0;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
-            overflow: hidden;
-        }
-
-        .month-header {
-            background-color: #eef2f5;
-            padding: 10px 15px;
-            font-weight: bold;
-            font-size: 16px;
-            color: #333;
-            display: flex;
-            justify-content: space-between;
-        }
-
+        .month-section { margin-bottom: 25px; background: #fff; border-left: 5px solid var(--primary-color); border-radius: 0 8px 8px 0; box-shadow: 0 2px 4px rgba(0,0,0,0.05); overflow: hidden; }
+        .month-header { background-color: #eef2f5; padding: 10px 15px; font-weight: bold; font-size: 16px; color: #333; display: flex; justify-content: space-between; }
         .product-list { list-style: none; padding: 0; margin: 0; }
-        .product-item {
-            padding: 12px 15px;
-            border-top: 1px solid #eee;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
+        .product-item { padding: 12px 15px; border-top: 1px solid #eee; display: flex; justify-content: space-between; align-items: center; }
         .product-info h4 { margin: 0; font-size: 16px; }
         .product-meta { text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 5px; }
         .qty { font-weight: bold; color: #555; font-size: 14px; }
         .action-btns { display: flex; gap: 8px; }
         
-        .btn-edit, .btn-delete {
-            border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-size: 13px; font-weight: bold; color: white;
-        }
+        .btn-edit, .btn-delete { border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-size: 13px; font-weight: bold; color: white; }
         .btn-edit { background-color: var(--edit-color); }
         .btn-delete { background-color: var(--danger-color); }
     </style>
@@ -217,20 +164,29 @@
     </header>
 
     <div class="grid">
-        <!-- Sidebar Controls -->
+        <!-- Sidebar Controls Container -->
         <div>
             <!-- Main Data Input Form -->
             <div class="card">
                 <h2 id="formTitle">Scan & Log Stock</h2>
+                
+                <!-- Unified Camera Toggle Launcher -->
+                <button type="button" id="scanToggleBtn" class="btn-scan-toggle" onclick="toggleCameraScanner()">📷 Open Camera Scanner</button>
+                
+                <!-- Live iPad Viewfinder Window -->
+                <div id="cameraBox" class="camera-box">
+                    <div id="cameraView"></div>
+                </div>
+
                 <form id="expiryForm">
                     <div class="form-group">
-                        <label for="prodBarcode">Barcode Scan</label>
-                        <input type="text" id="prodBarcode" placeholder="Blip product barcode here..." autocomplete="off">
+                        <label for="prodBarcode">Barcode Target</label>
+                        <input type="text" id="prodBarcode" placeholder="Manually type or system scan barcode..." autocomplete="off">
                         <div id="barcodeMatchStatus" class="match-status"></div>
                     </div>
                     <div class="form-group">
                         <label for="prodName">Product Name</label>
-                        <input type="text" id="prodName" placeholder="Autofilled or enter manually" required>
+                        <input type="text" id="prodName" placeholder="Autofilled from catalog match" required>
                     </div>
                     <div class="form-group">
                         <label for="prodExpiry">Expiry Date</label>
@@ -245,19 +201,19 @@
                 </form>
             </div>
 
-            <!-- Product Master Catalog Database Loader -->
+            <!-- Database Synchronization Hub -->
             <div class="card">
                 <h2>Product Catalog Core</h2>
                 <div id="catalogStatus" class="status-box">⏳ Initializing localized indexing engines...</div>
                 
                 <label class="btn-share">
-                    🔄 Load productlist.XLSX File
+                    🔄 Sync productlist.XLSX File
                     <input type="file" id="excelLoader" accept=".xlsx" style="display: none;" onchange="loadExcelDatabase(event)">
                 </label>
                 <div id="loaderProgress" style="font-size:12px; color:var(--primary-color); font-weight:bold; display:none; margin-top:5px;"></div>
             </div>
 
-            <!-- Sync Backup Engine -->
+            <!-- Backup Share Pipeline -->
             <div class="card">
                 <h2>Cross-Device Sync</h2>
                 <button type="button" class="btn-share export" onclick="exportLogFile()">📤 Export Current Logs</button>
@@ -268,7 +224,7 @@
             </div>
         </div>
 
-        <!-- Live Expiry Output Display -->
+        <!-- Main Display Viewport Output -->
         <div class="card">
             <h2>Chronological Expiry Report (By Month)</h2>
             <div id="expiryReport"></div>
@@ -280,17 +236,16 @@
     let editId = null; 
     let inventory = [];
     let db = null;
+    let html5QrcodeScanner = null;
 
-    // --- Core Database Architecture Initialize ---
+    // --- Core IndexedDB Catalog Setup ---
     const dbOpenRequest = indexedDB.open("DCO_Warralily_MasterDB", 1);
-    
     dbOpenRequest.onupgradeneeded = function(e) {
         let databaseInstance = e.target.result;
         if (!databaseInstance.objectStoreNames.contains("products")) {
             databaseInstance.createObjectStore("products", { keyPath: "barcode" });
         }
     };
-
     dbOpenRequest.onsuccess = function(e) {
         db = e.target.result;
         refreshCatalogStatusCounter();
@@ -301,7 +256,6 @@
         const tx = db.transaction(["products"], "readonly");
         const store = tx.objectStore("products");
         const countQuery = store.count();
-        
         countQuery.onsuccess = function() {
             const display = document.getElementById('catalogStatus');
             if (countQuery.result > 0) {
@@ -312,14 +266,81 @@
         };
     }
 
-    // --- Excel Parsing & Storage Pipeline ---
+    // --- Native iPad Camera Engine Processing Logic ---
+    function toggleCameraScanner() {
+        const cameraBox = document.getElementById('cameraBox');
+        const toggleBtn = document.getElementById('scanToggleBtn');
+
+        // If scanner is already active, turn it off cleanly
+        if (html5QrcodeScanner && html5QrcodeScanner.isScanning) {
+            stopCameraEngine();
+            return;
+        }
+
+        cameraBox.style.display = "block";
+        toggleBtn.innerText = "🛑 Stop Camera Scanner";
+        toggleBtn.classList.add('active');
+
+        html5QrcodeScanner = new Html5Qrcode("cameraView");
+        
+        // Configuration tailored to catch dense pharmacy barcodes on an iPad
+        const configuration = { 
+            fps: 15, 
+            qrbox: function(width, height) {
+                return { width: Math.floor(width * 0.8), height: Math.floor(height * 0.4) }
+            },
+            aspectRatio: 1.777778
+        };
+
+        html5QrcodeScanner.start(
+            { facingMode: "environment" }, // Forces back camera deployment on iPad
+            configuration,
+            onBarcodeReadSuccess,
+            onBarcodeReadFailure
+        ).catch(err => {
+            console.error("Camera access fault: ", err);
+            alert("Unable to open camera. Please make sure Safari has camera permissions turned on.");
+            stopCameraEngine();
+        });
+    }
+
+    function stopCameraEngine() {
+        const cameraBox = document.getElementById('cameraBox');
+        const toggleBtn = document.getElementById('scanToggleBtn');
+        
+        if (html5QrcodeScanner) {
+            if (html5QrcodeScanner.isScanning) {
+                html5QrcodeScanner.stop().then(() => { html5QrcodeScanner.clear(); });
+            }
+        }
+        cameraBox.style.display = "none";
+        toggleBtn.innerText = "📷 Open Camera Scanner";
+        toggleBtn.classList.remove('active');
+    }
+
+    function onBarcodeReadSuccess(decodedText, decodedResult) {
+        // Feed barcode directly to input slot
+        document.getElementById('prodBarcode').value = decodedText;
+        
+        // Execute instant database match and skip cursor directly down to Expiry Month input
+        processBarcodeMatch(decodedText, true);
+        
+        // Flash confirmation vibration/sound proxy by turning off camera automatically
+        stopCameraEngine();
+    }
+
+    function onBarcodeReadFailure(error) {
+        // Soft fail catch engine to bypass unreadable frame skips natively
+    }
+
+    // --- Excel Parsing Architecture Engine ---
     function loadExcelDatabase(event) {
         const file = event.target.files[0];
         if (!file) return;
 
         const progBar = document.getElementById('loaderProgress');
         progBar.style.display = 'block';
-        progBar.innerText = "⏳ Reading spreadsheet arrays... (Takes 2-3 seconds)";
+        progBar.innerText = "⏳ Parsing layout vectors... (Takes 2-3 seconds)";
 
         const fileReader = new FileReader();
         fileReader.onload = function(e) {
@@ -338,7 +359,7 @@
                 }
 
                 if (headerIdx === -1) {
-                    alert("Structure mismatch: Ensure columns named 'Barcode' and 'Description' exist inside productlist.XLSX.");
+                    alert("Structure mismatch: Verify columns explicitly titled 'Barcode' and 'Description' populate inside productlist.XLSX.");
                     progBar.style.display = 'none';
                     return;
                 }
@@ -347,11 +368,11 @@
                 const barcodeCol = rowHeaders.findIndex(h => String(h).toLowerCase().includes('barcode'));
                 const descCol = rowHeaders.findIndex(h => String(h).toLowerCase().includes('description'));
 
-                progBar.innerText = "⚡ Committing 268k records directly to browser memory architecture...";
+                progBar.innerText = "⚡ Registering indices directly to localized memory grids...";
 
                 const tx = db.transaction(["products"], "readwrite");
                 const store = tx.objectStore("products");
-                store.clear(); // Wipe ancient index
+                store.clear();
 
                 let totalSavedCount = 0;
                 for (let i = headerIdx + 1; i < masterRows.length; i++) {
@@ -361,9 +382,7 @@
                     let rawBarcode = rowData[barcodeCol] ? String(rowData[barcodeCol]).trim() : null;
                     const cleanDescription = rowData[descCol] ? String(rowData[descCol]).trim() : null;
 
-                    if (rawBarcode && rawBarcode.endsWith('.0')) {
-                        rawBarcode = rawBarcode.slice(0, -2);
-                    }
+                    if (rawBarcode && rawBarcode.endsWith('.0')) rawBarcode = rawBarcode.slice(0, -2);
 
                     if (rawBarcode && cleanDescription) {
                         store.put({ barcode: rawBarcode, name: cleanDescription });
@@ -372,34 +391,20 @@
                 }
 
                 tx.oncomplete = function() {
-                    progBar.innerText = `✅ Verification Successful! Loaded ${totalSavedCount.toLocaleString()} products.`;
+                    progBar.innerText = `✅ Complete! Indexed ${totalSavedCount.toLocaleString()} products inside browser cache.`;
                     refreshCatalogStatusCounter();
                 };
-
             } catch (err) {
-                console.error(err);
-                alert("Core Parsing Exception: Make sure the file format remains a valid .XLSX book.");
+                alert("Core Reading Exception: Format must remain standard spreadsheet matrix array.");
                 progBar.style.display = 'none';
             }
         };
         fileReader.readAsArrayBuffer(file);
     }
 
-    // --- High Speed Scanner Match Engine ---
+    // --- Lookup Validation Handling Controls ---
     const barcodeField = document.getElementById('prodBarcode');
-    
-    // Monitors keystroke patterns for lightning-fast lookups
-    barcodeField.addEventListener('input', function() {
-        processBarcodeMatch(this.value.trim(), false);
-    });
-
-    // Intercepts physical scanner return keys
-    barcodeField.addEventListener('keydown', function(e) {
-        if (e.key === 'Enter') {
-            e.preventDefault();
-            processBarcodeMatch(this.value.trim(), true);
-        }
-    });
+    barcodeField.addEventListener('input', function() { processBarcodeMatch(this.value.trim(), false); });
 
     function processBarcodeMatch(barcodeValue, shiftFocusToExpiry) {
         if (!barcodeValue || !db) return;
@@ -420,26 +425,12 @@
                     document.getElementById('prodExpiry').focus();
                 }
             } else {
-                visualIndicator.innerHTML = `<span style="color:#6c757d;">🔍 Unindexed barcode. Type item description manually...</span>`;
+                visualIndicator.innerHTML = `<span style="color:#6c757d;">🔍 Unindexed barcode structure. Type manually below...</span>`;
             }
         };
     }
 
-    // --- Workspace Persistence Engines ---
-    function loadSavedLogs() {
-        try {
-            const raw = localStorage.getItem('dco_warralily_scanned_v3');
-            if (raw) inventory = JSON.parse(raw);
-        } catch (e) { console.warn("Storage restricted layout mapping active."); }
-    }
-
-    function commitLogsToStorage() {
-        try {
-            localStorage.setItem('dco_warralily_scanned_v3', JSON.stringify(inventory));
-        } catch (e) { console.error("Write error execution aborted."); }
-    }
-
-    // --- Standard Application Function Interface ---
+    // --- Standard Application Logic Interfaces ---
     const entryForm = document.getElementById('expiryForm');
     const displayReportArea = document.getElementById('expiryReport');
     const activeTitle = document.getElementById('formTitle');
@@ -457,18 +448,15 @@
         if (editId) {
             const activeItem = inventory.find(i => i.id === editId);
             if (activeItem) {
-                activeItem.name = finalName;
-                activeItem.expiry = finalExpiry;
-                activeItem.qty = finalQty;
+                activeItem.name = finalName; activeItem.expiry = finalExpiry; activeItem.qty = finalQty;
             }
         } else {
             inventory.push({ id: Date.now().toString(), name: finalName, expiry: finalExpiry, qty: finalQty });
         }
 
-        commitLogsToStorage();
+        try { localStorage.setItem('dco_warralily_scanned_v3', JSON.stringify(inventory)); } catch(ex){}
         renderReportView();
         resetFormState();
-        barcodeField.focus(); // Instant loop reset back to scanning box
     });
 
     function editItem(id) {
@@ -479,7 +467,6 @@
         document.getElementById('prodQty').value = tgt.qty;
         barcodeField.value = '';
         document.getElementById('barcodeMatchStatus').innerHTML = '';
-
         editId = id;
         activeTitle.innerText = "Modify Log Target";
         commitBtn.innerText = "Commit Adjustments";
@@ -497,10 +484,10 @@
     }
 
     function deleteItem(id) {
-        if (confirm("Permanently strip this item tracking entry?")) {
+        if (confirm("Strip tracking line target item entry?")) {
             if (editId === id) resetFormState();
             inventory = inventory.filter(i => i.id !== id);
-            commitLogsToStorage();
+            try { localStorage.setItem('dco_warralily_scanned_v3', JSON.stringify(inventory)); } catch(ex){}
             renderReportView();
         }
     }
@@ -508,82 +495,51 @@
     function renderReportView() {
         displayReportArea.innerHTML = '';
         if (inventory.length === 0) {
-            displayReportArea.innerHTML = '<p style="color:#666; font-style:italic;">📭 Report log empty. Scan barcodes to construct tracking grid...</p>';
+            displayReportArea.innerHTML = '<p style="color:#666; font-style:italic;">📭 Report tracking tree blank. Scan to pop records...</p>';
             return;
         }
-
         const mapGroups = {};
         inventory.forEach(item => {
             if (!mapGroups[item.expiry]) mapGroups[item.expiry] = [];
             mapGroups[item.expiry].push(item);
         });
-
         Object.keys(mapGroups).sort().forEach(mKey => {
             const splitDate = mKey.split('-');
             const dateObj = new Date(splitDate[0], splitDate[1] - 1);
             const stringMonth = dateObj.toLocaleString('default', { month: 'long', year: 'numeric' });
-
             const block = document.createElement('div');
             block.className = 'month-section';
-
             let stringRows = '';
             mapGroups[mKey].forEach(i => {
-                stringRows += `
-                    <li class="product-item">
-                        <div class="product-info"><h4>${i.name}</h4></div>
-                        <div class="product-meta">
-                            <span class="qty">Qty: ${i.qty}</span>
-                            <div class="action-btns">
-                                <button class="btn-edit" onclick="editItem('${i.id}')">Edit</button>
-                                <button class="btn-delete" onclick="deleteItem('${i.id}')">Delete</button>
-                            </div>
-                        </div>
-                    </li>`;
+                stringRows += `<li class="product-item"><div class="product-info"><h4>${i.name}</h4></div><div class="product-meta"><span class="qty">Qty: ${i.qty}</span><div class="action-btns"><button class="btn-edit" onclick="editItem('${i.id}')">Edit</button><button class="btn-delete" onclick="deleteItem('${i.id}')">Delete</button></div></div></li>`;
             });
-
-            block.innerHTML = `
-                <div class="month-header">
-                    <span>📅 ${stringMonth}</span>
-                    <span style="font-size:12px; opacity:0.7;">(${mapGroups[mKey].length} entries)</span>
-                </div>
-                <ul class="product-list">${stringRows}</ul>`;
+            block.innerHTML = `<div class="month-header"><span>📅 ${stringMonth}</span><span style="font-size:12px; opacity:0.7;">(${mapGroups[mKey].length} lines)</span></div><ul class="product-list">${stringRows}</ul>`;
             displayReportArea.appendChild(block);
         });
     }
 
-    // --- Sync Pipeline Architecture Implementation ---
     function exportLogFile() {
-        if(inventory.length === 0) { alert("Workspace empty."); return; }
-        const cleanStr = JSON.stringify(inventory, null, 2);
-        const dataBlob = new Blob([cleanStr], { type: 'application/json' });
-        const a = document.createElement('a');
-        a.href = URL.createObjectURL(dataBlob);
-        a.download = `dco_warralily_expiry_backup_${new Date().toISOString().split('T')[0]}.json`;
+        if(inventory.length === 0) return;
+        const dataBlob = new Blob([JSON.stringify(inventory, null, 2)], { type: 'application/json' });
+        const a = document.createElement('a'); a.href = URL.createObjectURL(dataBlob);
+        a.download = `dco_expiry_backup_${new Date().toISOString().split('T')[0]}.json`;
         document.body.appendChild(a); a.click(); document.body.removeChild(a);
     }
 
     function importLogFile(event) {
-        const file = event.target.files[0];
-        if (!file) return;
-        if (!confirm("This will merge/overwrite the tracking grid currently displaying on your screen. Proceed?")) {
-            event.target.value = ''; return;
-        }
+        const file = event.target.files[0]; if (!file) return;
+        if (!confirm("Overwrite dashboard data viewport?")) return;
         const fr = new FileReader();
         fr.onload = function(e) {
             try {
                 const parsed = JSON.parse(e.target.result);
-                if(Array.isArray(parsed)) {
-                    inventory = parsed; commitLogsToStorage(); renderReportView(); resetFormState();
-                    alert("✅ Log database successfully merged!");
-                } else { alert("Layout tracking mismatch inside data file structure."); }
-            } catch(ex) { alert("Corrupted json context block."); }
-            event.target.value = '';
+                if(Array.isArray(parsed)) { inventory = parsed; try{localStorage.setItem('dco_warralily_scanned_v3', JSON.stringify(inventory));}catch(e){} renderReportView(); resetFormState(); }
+            } catch(ex) {}
         };
         fr.readAsText(file);
     }
 
-    // Execution Core Boot Sequence
-    loadSavedLogs();
+    try { const raw = localStorage.getItem('dco_warralily_scanned_v3'); if (raw) inventory = JSON.parse(raw); } catch (e) {}
     renderReportView();
 </script>
 
