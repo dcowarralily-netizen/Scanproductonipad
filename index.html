@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    
+    <!-- Apple Home Screen Full-Screen Meta Tags -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black">
+    <meta name="apple-mobile-web-app-title" content="DCO Expiry">
+
+    <title>Direct Chemist Outlet Warralily - Expiry Tracker</title>
+    
+    <!-- High-Performance Excel Parsing Library -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+    <style>
+        :root {
+            --primary-color: #003399; /* Direct Chemist Blue */
+            --accent-color: #ffcc00;  /* Direct Chemist Yellow */
+            --danger-color: #dc3545;  /* Red for Delete */
+            --edit-color: #6c757d;    /* Muted Grey for Edit */
+            --bg-color: #f4f6f9;
+            --card-bg: #ffffff;
+            --text-color: #333333;
+            --success-color: #28a745; 
+            --info-color: #17a2b8;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            padding-top: env(safe-area-inset-top);
+        }
+
+        header {
+            background-color: var(--primary-color);
+            color: white;
+            padding: 20px;
+            border-radius: 8px;
+            text-align: center;
+            margin-bottom: 25px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        header h1 {
+            margin: 0;
+            font-size: 24px;
+        }
+
+        header p {
+            margin: 5px 0 0 0;
+            color: var(--accent-color);
+            font-weight: bold;
+            letter-spacing: 1px;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 20px;
+        }
+
+        @media (min-width: 768px) {
+            .grid {
+                grid-template-columns: 1fr 1.6fr;
+            }
+        }
+
+        .card {
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            margin-bottom: 20px;
+        }
+
+        .card h2 {
+            margin-top: 0;
+            font-size: 18px;
+            color: var(--primary-color);
+            border-bottom: 2px solid #eef2f5;
+            padding-bottom: 10px;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            box-sizing: border-box;
+            font-size: 16px;
+        }
+
+        .match-status {
+            font-size: 13px;
+            margin-top: 5px;
+            font-weight: 500;
+        }
+
+        .btn-submit {
+            width: 100%;
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 12px;
+            border-radius: 4px;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 16px;
+            margin-bottom: 8px;
+        }
+
+        .btn-cancel {
+            width: 100%;
+            background-color: #e0e0e0;
+            color: #333;
+            border: none;
+            padding: 10px;
+            border-radius: 4px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .status-box {
+            background-color: #f8f9fa;
+            border: 1px solid #dee2e6;
+            padding: 10px;
+            border-radius: 4px;
+            font-size: 13px;
+            margin-bottom: 12px;
+        }
+
+        .btn-share {
+            display: block;
+            text-align: center;
+            background-color: var(--info-color);
+            color: white;
+            border: none;
+            padding: 12px;
+            border-radius: 4px;
+            font-weight: bold;
+            font-size: 14px;
+            cursor: pointer;
+            text-decoration: none;
+            box-sizing: border-box;
+            width: 100%;
+            margin-bottom: 8px;
+        }
+
+        .btn-share.export { background-color: var(--success-color); }
+
+        .month-section {
+            margin-bottom: 25px;
+            background: #fff;
+            border-left: 5px solid var(--primary-color);
+            border-radius: 0 8px 8px 0;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            overflow: hidden;
+        }
+
+        .month-header {
+            background-color: #eef2f5;
+            padding: 10px 15px;
+            font-weight: bold;
+            font-size: 16px;
+            color: #333;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .product-list { list-style: none; padding: 0; margin: 0; }
+        .product-item {
+            padding: 12px 15px;
+            border-top: 1px solid #eee;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .product-info h4 { margin: 0; font-size: 16px; }
+        .product-meta { text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 5px; }
+        .qty { font-weight: bold; color: #555; font-size: 14px; }
+        .action-btns { display: flex; gap: 8px; }
+        
+        .btn-edit, .btn-delete {
+            border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-size: 13px; font-weight: bold; color: white;
+        }
+        .btn-edit { background-color: var(--edit-color); }
+        .btn-delete { background-color: var(--danger-color); }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>Direct Chemist Outlet</h1>
+        <p>WARRALILY EXPIRY TRACKER</p>
+    </header>
+
+    <div class="grid">
+        <!-- Sidebar Controls -->
+        <div>
+            <!-- Main Data Input Form -->
+            <div class="card">
+                <h2 id="formTitle">Scan & Log Stock</h2>
+                <form id="expiryForm">
+                    <div class="form-group">
+                        <label for="prodBarcode">Barcode Scan</label>
+                        <input type="text" id="prodBarcode" placeholder="Blip product barcode here..." autocomplete="off">
+                        <div id="barcodeMatchStatus" class="match-status"></div>
+                    </div>
+                    <div class="form-group">
+                        <label for="prodName">Product Name</label>
+                        <input type="text" id="prodName" placeholder="Autofilled or enter manually" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="prodExpiry">Expiry Date</label>
+                        <input type="month" id="prodExpiry" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="prodQty">Quantity</label>
+                        <input type="number" id="prodQty" min="1" value="1" required>
+                    </div>
+                    <button type="submit" id="submitBtn" class="btn-submit">Add to Inventory</button>
+                    <button type="button" id="cancelBtn" class="btn-cancel" style="display: none;" onclick="resetFormState()">Cancel Edit</button>
+                </form>
+            </div>
+
+            <!-- Product Master Catalog Database Loader -->
+            <div class="card">
+                <h2>Product Catalog Core</h2>
+                <div id="catalogStatus" class="status-box">⏳ Initializing localized indexing engines...</div>
+                
+                <label class="btn-share">
+                    🔄 Load productlist.XLSX File
+                    <input type="file" id="excelLoader" accept=".xlsx" style="display: none;" onchange="loadExcelDatabase(event)">
+                </label>
+                <div id="loaderProgress" style="font-size:12px; color:var(--primary-color); font-weight:bold; display:none; margin-top:5px;"></div>
+            </div>
+
+            <!-- Sync Backup Engine -->
+            <div class="card">
+                <h2>Cross-Device Sync</h2>
+                <button type="button" class="btn-share export" onclick="exportLogFile()">📤 Export Current Logs</button>
+                <label class="btn-share" style="background-color: var(--edit-color);">
+                    📥 Import Shared Logs
+                    <input type="file" id="logImporter" accept=".json" style="display: none;" onchange="importLogFile(event)">
+                </label>
+            </div>
+        </div>
+
+        <!-- Live Expiry Output Display -->
+        <div class="card">
+            <h2>Chronological Expiry Report (By Month)</h2>
+            <div id="expiryReport"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let editId = null; 
+    let inventory = [];
+    let db = null;
+
+    // --- Core Database Architecture Initialize ---
+    const dbOpenRequest = indexedDB.open("DCO_Warralily_MasterDB", 1);
+    
+    dbOpenRequest.onupgradeneeded = function(e) {
+        let databaseInstance = e.target.result;
+        if (!databaseInstance.objectStoreNames.contains("products")) {
+            databaseInstance.createObjectStore("products", { keyPath: "barcode" });
+        }
+    };
+
+    dbOpenRequest.onsuccess = function(e) {
+        db = e.target.result;
+        refreshCatalogStatusCounter();
+    };
+
+    function refreshCatalogStatusCounter() {
+        if (!db) return;
+        const tx = db.transaction(["products"], "readonly");
+        const store = tx.objectStore("products");
+        const countQuery = store.count();
+        
+        countQuery.onsuccess = function() {
+            const display = document.getElementById('catalogStatus');
+            if (countQuery.result > 0) {
+                display.innerHTML = `🟢 Catalog Connected: <strong>${countQuery.result.toLocaleString()}</strong> products synchronized.`;
+            } else {
+                display.innerHTML = `🔴 No Lookup Catalog Found. Please feed <strong>productlist.XLSX</strong> into the engine below.`;
+            }
+        };
+    }
+
+    // --- Excel Parsing & Storage Pipeline ---
+    function loadExcelDatabase(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+
+        const progBar = document.getElementById('loaderProgress');
+        progBar.style.display = 'block';
+        progBar.innerText = "⏳ Reading spreadsheet arrays... (Takes 2-3 seconds)";
+
+        const fileReader = new FileReader();
+        fileReader.onload = function(e) {
+            try {
+                const arrayBuffer = new Uint8Array(e.target.result);
+                const workbook = XLSX.read(arrayBuffer, { type: 'array' });
+                const mainSheet = workbook.Sheets[workbook.SheetNames[0]];
+                const masterRows = XLSX.utils.sheet_to_json(mainSheet, { header: 1 });
+
+                let headerIdx = -1;
+                for (let i = 0; i < masterRows.length; i++) {
+                    if (masterRows[i] && (masterRows[i].includes('Barcode') || masterRows[i].includes('Description'))) {
+                        headerIdx = i;
+                        break;
+                    }
+                }
+
+                if (headerIdx === -1) {
+                    alert("Structure mismatch: Ensure columns named 'Barcode' and 'Description' exist inside productlist.XLSX.");
+                    progBar.style.display = 'none';
+                    return;
+                }
+
+                const rowHeaders = masterRows[headerIdx];
+                const barcodeCol = rowHeaders.findIndex(h => String(h).toLowerCase().includes('barcode'));
+                const descCol = rowHeaders.findIndex(h => String(h).toLowerCase().includes('description'));
+
+                progBar.innerText = "⚡ Committing 268k records directly to browser memory architecture...";
+
+                const tx = db.transaction(["products"], "readwrite");
+                const store = tx.objectStore("products");
+                store.clear(); // Wipe ancient index
+
+                let totalSavedCount = 0;
+                for (let i = headerIdx + 1; i < masterRows.length; i++) {
+                    const rowData = masterRows[i];
+                    if (!rowData) continue;
+
+                    let rawBarcode = rowData[barcodeCol] ? String(rowData[barcodeCol]).trim() : null;
+                    const cleanDescription = rowData[descCol] ? String(rowData[descCol]).trim() : null;
+
+                    if (rawBarcode && rawBarcode.endsWith('.0')) {
+                        rawBarcode = rawBarcode.slice(0, -2);
+                    }
+
+                    if (rawBarcode && cleanDescription) {
+                        store.put({ barcode: rawBarcode, name: cleanDescription });
+                        totalSavedCount++;
+                    }
+                }
+
+                tx.oncomplete = function() {
+                    progBar.innerText = `✅ Verification Successful! Loaded ${totalSavedCount.toLocaleString()} products.`;
+                    refreshCatalogStatusCounter();
+                };
+
+            } catch (err) {
+                console.error(err);
+                alert("Core Parsing Exception: Make sure the file format remains a valid .XLSX book.");
+                progBar.style.display = 'none';
+            }
+        };
+        fileReader.readAsArrayBuffer(file);
+    }
+
+    // --- High Speed Scanner Match Engine ---
+    const barcodeField = document.getElementById('prodBarcode');
+    
+    // Monitors keystroke patterns for lightning-fast lookups
+    barcodeField.addEventListener('input', function() {
+        processBarcodeMatch(this.value.trim(), false);
+    });
+
+    // Intercepts physical scanner return keys
+    barcodeField.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            processBarcodeMatch(this.value.trim(), true);
+        }
+    });
+
+    function processBarcodeMatch(barcodeValue, shiftFocusToExpiry) {
+        if (!barcodeValue || !db) return;
+
+        const tx = db.transaction(["products"], "readonly");
+        const store = tx.objectStore("products");
+        const query = store.get(barcodeValue);
+
+        query.onsuccess = function(e) {
+            const matchResult = e.target.result;
+            const nameField = document.getElementById('prodName');
+            const visualIndicator = document.getElementById('barcodeMatchStatus');
+
+            if (matchResult) {
+                nameField.value = matchResult.name;
+                visualIndicator.innerHTML = `🟢 Match: <strong style="color:var(--success-color);">${matchResult.name}</strong>`;
+                if (shiftFocusToExpiry) {
+                    document.getElementById('prodExpiry').focus();
+                }
+            } else {
+                visualIndicator.innerHTML = `<span style="color:#6c757d;">🔍 Unindexed barcode. Type item description manually...</span>`;
+            }
+        };
+    }
+
+    // --- Workspace Persistence Engines ---
+    function loadSavedLogs() {
+        try {
+            const raw = localStorage.getItem('dco_warralily_scanned_v3');
+            if (raw) inventory = JSON.parse(raw);
+        } catch (e) { console.warn("Storage restricted layout mapping active."); }
+    }
+
+    function commitLogsToStorage() {
+        try {
+            localStorage.setItem('dco_warralily_scanned_v3', JSON.stringify(inventory));
+        } catch (e) { console.error("Write error execution aborted."); }
+    }
+
+    // --- Standard Application Function Interface ---
+    const entryForm = document.getElementById('expiryForm');
+    const displayReportArea = document.getElementById('expiryReport');
+    const activeTitle = document.getElementById('formTitle');
+    const commitBtn = document.getElementById('submitBtn');
+    const abortBtn = document.getElementById('cancelBtn');
+
+    entryForm.addEventListener('submit', function(e) {
+        e.preventDefault();
+        const finalName = document.getElementById('prodName').value.trim();
+        const finalExpiry = document.getElementById('prodExpiry').value;
+        const finalQty = parseInt(document.getElementById('prodQty').value);
+
+        if (!finalName || !finalExpiry || isNaN(finalQty)) return;
+
+        if (editId) {
+            const activeItem = inventory.find(i => i.id === editId);
+            if (activeItem) {
+                activeItem.name = finalName;
+                activeItem.expiry = finalExpiry;
+                activeItem.qty = finalQty;
+            }
+        } else {
+            inventory.push({ id: Date.now().toString(), name: finalName, expiry: finalExpiry, qty: finalQty });
+        }
+
+        commitLogsToStorage();
+        renderReportView();
+        resetFormState();
+        barcodeField.focus(); // Instant loop reset back to scanning box
+    });
+
+    function editItem(id) {
+        const tgt = inventory.find(i => i.id === id);
+        if (!tgt) return;
+        document.getElementById('prodName').value = tgt.name;
+        document.getElementById('prodExpiry').value = tgt.expiry;
+        document.getElementById('prodQty').value = tgt.qty;
+        barcodeField.value = '';
+        document.getElementById('barcodeMatchStatus').innerHTML = '';
+
+        editId = id;
+        activeTitle.innerText = "Modify Log Target";
+        commitBtn.innerText = "Commit Adjustments";
+        abortBtn.style.display = "block";
+    }
+
+    function resetFormState() {
+        entryForm.reset();
+        editId = null;
+        activeTitle.innerText = "Scan & Log Stock";
+        commitBtn.innerText = "Add to Inventory";
+        abortBtn.style.display = "none";
+        document.getElementById('prodQty').value = 1;
+        document.getElementById('barcodeMatchStatus').innerHTML = '';
+    }
+
+    function deleteItem(id) {
+        if (confirm("Permanently strip this item tracking entry?")) {
+            if (editId === id) resetFormState();
+            inventory = inventory.filter(i => i.id !== id);
+            commitLogsToStorage();
+            renderReportView();
+        }
+    }
+
+    function renderReportView() {
+        displayReportArea.innerHTML = '';
+        if (inventory.length === 0) {
+            displayReportArea.innerHTML = '<p style="color:#666; font-style:italic;">📭 Report log empty. Scan barcodes to construct tracking grid...</p>';
+            return;
+        }
+
+        const mapGroups = {};
+        inventory.forEach(item => {
+            if (!mapGroups[item.expiry]) mapGroups[item.expiry] = [];
+            mapGroups[item.expiry].push(item);
+        });
+
+        Object.keys(mapGroups).sort().forEach(mKey => {
+            const splitDate = mKey.split('-');
+            const dateObj = new Date(splitDate[0], splitDate[1] - 1);
+            const stringMonth = dateObj.toLocaleString('default', { month: 'long', year: 'numeric' });
+
+            const block = document.createElement('div');
+            block.className = 'month-section';
+
+            let stringRows = '';
+            mapGroups[mKey].forEach(i => {
+                stringRows += `
+                    <li class="product-item">
+                        <div class="product-info"><h4>${i.name}</h4></div>
+                        <div class="product-meta">
+                            <span class="qty">Qty: ${i.qty}</span>
+                            <div class="action-btns">
+                                <button class="btn-edit" onclick="editItem('${i.id}')">Edit</button>
+                                <button class="btn-delete" onclick="deleteItem('${i.id}')">Delete</button>
+                            </div>
+                        </div>
+                    </li>`;
+            });
+
+            block.innerHTML = `
+                <div class="month-header">
+                    <span>📅 ${stringMonth}</span>
+                    <span style="font-size:12px; opacity:0.7;">(${mapGroups[mKey].length} entries)</span>
+                </div>
+                <ul class="product-list">${stringRows}</ul>`;
+            displayReportArea.appendChild(block);
+        });
+    }
+
+    // --- Sync Pipeline Architecture Implementation ---
+    function exportLogFile() {
+        if(inventory.length === 0) { alert("Workspace empty."); return; }
+        const cleanStr = JSON.stringify(inventory, null, 2);
+        const dataBlob = new Blob([cleanStr], { type: 'application/json' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(dataBlob);
+        a.download = `dco_warralily_expiry_backup_${new Date().toISOString().split('T')[0]}.json`;
+        document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    }
+
+    function importLogFile(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+        if (!confirm("This will merge/overwrite the tracking grid currently displaying on your screen. Proceed?")) {
+            event.target.value = ''; return;
+        }
+        const fr = new FileReader();
+        fr.onload = function(e) {
+            try {
+                const parsed = JSON.parse(e.target.result);
+                if(Array.isArray(parsed)) {
+                    inventory = parsed; commitLogsToStorage(); renderReportView(); resetFormState();
+                    alert("✅ Log database successfully merged!");
+                } else { alert("Layout tracking mismatch inside data file structure."); }
+            } catch(ex) { alert("Corrupted json context block."); }
+            event.target.value = '';
+        };
+        fr.readAsText(file);
+    }
+
+    // Execution Core Boot Sequence
+    loadSavedLogs();
+    renderReportView();
+</script>
+
+</body>
+</html>
